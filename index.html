@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Protótipo — Fluxo de prescrição em oncologia</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1d2733;--muted:#5b6876;--line:#dde3ea;--brand:#0f6b7a;--warn:#b45309;--warn-bg:#fff7e6;--ok:#15803d;--ok-bg:#e8f6ee;--bad:#b91c1c;--bad-bg:#fdecec}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header{background:var(--brand);color:#fff;padding:16px 20px}
+header h1{margin:0;font-size:18px;font-weight:600}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.aviso{background:var(--warn-bg);color:var(--warn);border-bottom:1px solid #f3d9a4;padding:10px 20px;font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;color:var(--ink)}
+nav button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+main{padding:20px;max-width:1100px;margin:0 auto;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.flash{background:var(--ok-bg);color:var(--ok);border:1px solid #bfe5cd;border-radius:12px;padding:12px 16px;font-size:14px}
+.flash.err{background:var(--bad-bg);color:var(--bad);border-color:#f5c2c2}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:12px;margin:0 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:60px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:2fr 1fr 1fr 1.2fr;gap:12px;align-items:end}
+@media(max-width:700px){.grid2,.grid4{grid-template-columns:1fr}}
+.btn{border:0;background:var(--brand);color:#fff;padding:9px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+.btn.sec{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.btn.bad{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:14px;color:var(--ink);margin:0}
+.chk input{width:auto;margin-top:3px}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600}
+.s-rascunho{background:#eef1f5;color:#44505e}
+.s-prescrito{background:#e3efff;color:#1d4ed8}
+.s-agendado{background:#f3e8ff;color:#7e22ce}
+.s-validado{background:var(--ok-bg);color:var(--ok)}
+.s-preparo{background:#e0f2f1;color:#0f766e}
+.s-devolvido{background:var(--bad-bg);color:var(--bad)}
+.meta{font-size:13px;color:var(--muted);margin-top:4px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.col{background:#eef2f6;border-radius:10px;padding:10px;min-height:120px}
+.mini{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;font-size:13px}
+.log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:260px;overflow:auto}
+.vazio{color:var(--muted);font-size:14px;padding:8px 0}
+.msg{margin-top:8px;font-size:13px;color:var(--bad)}
+.edit{background:#fff3b0;border-radius:4px;padding:0 3px;color:var(--ink)}
+.restrito{font-size:13px;background:#eef6f7;border:1px solid #cfe5e8;color:#0b4f5a;border-radius:8px;padding:8px 12px}
+/* Folha de impressão */
+.sheet{color:#000;background:#fff}
+.sheet .cab{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.sheet .dados{font-size:14px;gap:6px 16px}
+.sheet .bloco{border:1px solid #000;border-radius:6px;padding:10px;margin-top:12px;break-inside:avoid}
+.sheet .bloco h3{color:#000}
+.sheet .linha{font-size:13px;margin:8px 0}
+.sheet .carimbo{border:1px dashed #555;height:90px;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;margin:8px 0}
+.sheet .assin-e{font-size:12px;border-top:1px dotted #555;padding-top:6px}
+.sheet .alerta{color:#b00;font-weight:700}
+.sheet .vazio-s{color:#666}
+.sheet .rodape{font-size:11px;color:#333;margin-top:14px;border-top:1px solid #000;padding-top:6px}
+.sheet code{font-family:ui-monospace,Menlo,Consolas,monospace}
+.sheet table{width:100%;border-collapse:collapse;font-size:12px}
+.sheet td,.sheet th{border:1px solid #888;padding:4px 6px;text-align:left}
+@media print{
+  header,nav,.aviso,.no-print,#flash{display:none!important}
+  body{background:#fff}
+  main{padding:0;max-width:none;display:block}
+  .card{border:none;padding:0}
+  .sheet .bloco{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Protótipo — Fluxo de prescrição em oncologia</h1>
+  <p>Chefia médica (protocolos) → Médico (prescrição) → Enfermagem (conferência e agendamento) → Farmácia (validação) → Enfermagem (reconferência no dia) → Preparo</p>
+</header>
+<div class="aviso"><strong>Protótipo com dados fictícios.</strong> Sem autenticação real, sem registro seguro e sem valor clínico. Não usar com dados de pacientes.</div>
+<nav class="no-print">
+  <button data-p="chefia" onclick="setPerfil('chefia')"><span class="edit">Chefia médica (protocolos)</span></button>
+  <button data-p="medico" onclick="setPerfil('medico')">Médico</button>
+  <button data-p="enf" onclick="setPerfil('enf')">Enfermagem</button>
+  <button data-p="farm" onclick="setPerfil('farm')">Farmácia</button>
+  <button data-p="fluxo" onclick="setPerfil('fluxo')">Fluxo e auditoria</button>
+  <button data-p="imp" onclick="setPerfil('imp')">Imprimir e assinar</button>
+</nav>
+<main>
+  <div id="flash"></div>
+  <div id="view"></div>
+</main>
+
+<script>
+const PACIENTES=[
+  {id:"P1",nome:"Paciente Fictício A",idade:58,peso:72},
+  {id:"P2",nome:"Paciente Fictício B",idade:64,peso:81},
+  {id:"P3",nome:"Paciente Fictício C",idade:47,peso:65}
+];
+const VIAS=["Endovenosa","Oral","Subcutânea"];
+const ROTULOS={prescrito:"Aguardando enfermagem",agendado:"Aguardando farmácia",validado:"Validada",preparo:"Liberada para preparo",devolvido:"Devolvida ao médico"};
+const CHECK_ENF=[
+  "Identidade do paciente conferida",
+  "Peso atual e superfície corporal registrados",
+  "Exames laboratoriais do ciclo conferidos",
+  "Termo de consentimento presente",
+  "Acesso venoso verificado"
+];
+const CHECK_FARM=[
+  "Dose conferida com o protocolo",
+  "Medicamento e via compatíveis com o protocolo",
+  "Alergias e interações avaliadas",
+  "Diluição, volume e estabilidade conferidos",
+  "Intervalo entre ciclos conferido com o histórico"
+];
+const CHECK_DIA=[
+  "Identidade do paciente reconferida no dia",
+  "Peso e exames do dia conferidos com a prescrição validada",
+  "Ciclo e data conferidos com o agendamento",
+  "Sem intercorrências registradas que alterem a prescrição"
+];
+const PAPEL={
+  medico:"Médico — prescrição",
+  enfConf:"Enfermagem — conferência e agendamento",
+  farm:"Farmácia — validação",
+  enfDia:"Enfermagem — reconferência do dia"
+};
+
+let P=[];
+let PROTOS=[];
+let DRAFT=null;
+let LOG=[];
+let PERFIL="medico";
+let FLASH="";
+let FLASHERR="";
+let IMP=null;
+let seq=1;
+let seqP=1;
+
+/* ---------- Estado e utilidades ---------- */
+function nova(paciente,protocolo,medicamento,dose,via,ciclo,obs){
+  return {id:"RX"+String(seq++).padStart(3,"0"),paciente,protocolo,medicamento,dose,via,ciclo,obs,
+          status:"prescrito",agendamento:"",local:"",tipoAg:"ciclo",enf:{},farm:{},dia:{},motivo:"",hist:[]};
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function pac(id){return PACIENTES.find(p=>p.id===id)}
+function nomePac(id){return esc(pac(id).nome)}
+function badge(s){return `<span class="badge s-${s}">${ROTULOS[s]}</span>`}
+function agora(){return new Date().toLocaleString("pt-BR")}
+function dataSimples(s){return s?new Date(s).toLocaleDateString("pt-BR"):"—"}
+function registrar(t){LOG.unshift(agora()+" — "+t)}
+function achar(id){return P.find(x=>x.id===id)}
+function msg(id,texto){const el=document.getElementById(id);if(el)el.innerHTML=`<div class="msg">${esc(texto)}</div>`}
+function upd(id,campo,val){const x=achar(id);if(x)x[campo]=val}
+function chk(id,area,i,val){const x=achar(id);if(x)x[area][i]=val}
+function flash(t){FLASH=t}
+function flashErr(t){FLASHERR=t}
+function setPerfil(p){PERFIL=p;FLASH="";FLASHERR="";render()}
+function setImp(id){IMP=id;render()}
+
+/* ---------- Assinatura eletrônica simples ---------- */
+function conteudoHash(x){
+  const s=JSON.stringify([x.id,x.paciente,x.protocolo,x.medicamento,x.dose,x.via,x.ciclo,x.obs,x.agendamento,x.local,x.tipoAg]);
+  let h=2166136261;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+  return (h>>>0).toString(16).toUpperCase().padStart(8,"0");
+}
+function assinar(x,papel,nome,acao){
+  x.hist.push({papel,nome,data:agora(),codigo:conteudoHash(x),acao});
+}
+function campoNome(id){
+  return `<div style="margin-top:12px"><label>Assinatura eletrônica: nome e registro profissional</label><input id="nome-${id}" placeholder="Ex.: Nome Sobrenome — registro fictício"></div>`;
+}
+function nomeDe(id){const el=document.getElementById("nome-"+id);return (el?el.value:"").trim()}
+
+/* ---------- Chefia médica: protocolos ---------- */
+function novoDraft(){return {id:null,nome:"",intervaloDias:"",meds:[{nome:"",dose:"",unidade:"",via:"Endovenosa"}]}}
+function validarProto(p){
+  if(!p.nome.trim())return "Informe o nome do protocolo.";
+  const n=Number(p.intervaloDias);
+  if(!Number.isInteger(n)||n<1)return "Informe o intervalo entre ciclos em dias (número inteiro maior que zero).";
+  if(!p.meds.length)return "Inclua ao menos um medicamento.";
+  for(let i=0;i<p.meds.length;i++){
+    const m=p.meds[i];
+    if(!m.nome.trim()||!m.dose.trim()||!m.unidade.trim())return `Preencha nome, dose padrão e unidade do medicamento ${i+1}.`;
+  }
+  return null;
+}
+function novoProto(){DRAFT=novoDraft();render()}
+function addMed(){DRAFT.meds.push({nome:"",dose:"",unidade:"",via:"Endovenosa"});render()}
+function delMed(i){
+  if(DRAFT.meds.length===1){flashErr("O protocolo precisa de ao menos um medicamento.");return render()}
+  DRAFT.meds.splice(i,1);render();
+}
+function updMed(i,c,v){DRAFT.meds[i][c]=v}
+function salvarProto(){
+  const err=validarProto(DRAFT);
+  if(err)return msg("msg-proto",err);
+  const dados={
+    nome:DRAFT.nome.trim(),
+    intervaloDias:Number(DRAFT.intervaloDias),
+    meds:DRAFT.meds.map(m=>({nome:m.nome.trim(),dose:m.dose.trim(),unidade:m.unidade.trim(),via:m.via}))
+  };
+  if(DRAFT.id){
+    const p=PROTOS.find(q=>q.id===DRAFT.id);
+    Object.assign(p,dados);
+    registrar(`Chefia médica atualizou o protocolo ${p.nome} (${p.id})`);
+  }else{
+    const p=Object.assign({id:"PR"+String(seqP++).padStart(2,"0"),ativo:false},dados);
+    PROTOS.push(p);
+    DRAFT.id=p.id;
+    registrar(`Chefia médica criou o protocolo ${p.nome} (${p.id}), inativo`);
+  }
+  flash(`Protocolo "${dados.nome}" salvo. Ative-o para liberar aos médicos.`);
+  render();
+}
+function editarProto(id){
+  const p=PROTOS.find(q=>q.id===id);
+  if(p.ativo){flashErr("Desative o protocolo antes de editá-lo. Protocolos ativos não mudam durante o uso.");return render()}
+  DRAFT={id:p.id,nome:p.nome,intervaloDias:String(p.intervaloDias),meds:p.meds.map(m=>({...m}))};
+  render();
+}
+function ativarProto(id){
+  const p=PROTOS.find(q=>q.id===id);
+  const err=validarProto(p);
+  if(err){flashErr(err);return render()}
+  p.ativo=true;
+  registrar(`Chefia médica ativou o protocolo ${p.nome} (${p.id})`);
+  flash(`${p.nome} ativo. Já aparece para os médicos na prescrição.`);
+  render();
+}
+function desativarProto(id){
+  const p=PROTOS.find(q=>q.id===id);
+  p.ativo=false;
+  registrar(`Chefia médica desativou o protocolo ${p.nome} (${p.id})`);
+  flash(`${p.nome} desativado. Prescrições já emitidas não são alteradas.`);
+  render();
+}
+function viewChefia(){
+  if(!DRAFT)DRAFT=novoDraft();
+  const lista=PROTOS.length?PROTOS.map(p=>`
+    <div class="item">
+      <div class="top"><strong>${esc(p.nome)} <span class="meta">(${p.id})</span></strong>${p.ativo?'<span class="badge s-validado">Ativo</span>':'<span class="badge s-rascunho">Inativo</span>'}</div>
+      <div class="meta">Intervalo entre ciclos: ${p.intervaloDias} dias</div>
+      <div class="meta">${p.meds.map(m=>`${esc(m.nome)}: ${esc(m.dose)} ${esc(m.unidade)} (${esc(m.via)})`).join(" · ")}</div>
+      <div class="row">
+        <button class="btn sec" onclick="editarProto('${p.id}')">Editar</button>
+        ${p.ativo?`<button class="btn bad" onclick="desativarProto('${p.id}')">Desativar</button>`:`<button class="btn" onclick="ativarProto('${p.id}')">Ativar</button>`}
+      </div>
+    </div>`).join(""):`<div class="vazio">Nenhum protocolo cadastrado.</div>`;
+  const meds=DRAFT.meds.map((m,i)=>`
+    <div class="grid4" style="margin-top:10px">
+      <div><label>Medicamento</label><input value="${esc(m.nome)}" oninput="updMed(${i},'nome',this.value)"></div>
+      <div><label>Dose padrão</label><input value="${esc(m.dose)}" oninput="updMed(${i},'dose',this.value)"></div>
+      <div><label>Unidade</label><input value="${esc(m.unidade)}" oninput="updMed(${i},'unidade',this.value)"></div>
+      <div><label>Via</label><select onchange="updMed(${i},'via',this.value)">${VIAS.map(v=>`<option ${m.via===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    </div>
+    <div class="row"><button class="btn bad" onclick="delMed(${i})">Remover este medicamento</button></div>`).join("");
+  return `
+  <section class="card">
+    <div class="restrito">Acesso restrito a médicos da chefia médica. Neste protótipo, o perfil é simulado; em produção, exige autenticação real.</div>
+  </section>
+  <section class="card">
+    <h2><span class="edit">${DRAFT.id?`Editando ${esc(DRAFT.id)}`:"Novo protocolo"}</span></h2>
+    <div class="grid2">
+      <div><label>Nome do protocolo</label><input value="${esc(DRAFT.nome)}" oninput="DRAFT.nome=this.value"></div>
+      <div><label>Intervalo entre ciclos (dias)</label><input type="number" min="1" value="${esc(DRAFT.intervaloDias)}" oninput="DRAFT.intervaloDias=this.value"></div>
+    </div>
+    <h3 style="margin-top:14px">Medicamentos e doses padrão</h3>
+    ${meds}
+    <div class="row">
+      <button class="btn sec" onclick="addMed()">+ Adicionar medicamento</button>
+      <button class="btn" onclick="salvarProto()">Salvar protocolo</button>
+      <button class="btn sec" onclick="novoProto()">Limpar e criar outro</button>
+    </div>
+    <div id="msg-proto"></div>
+  </section>
+  <section class="card"><h2>Protocolos cadastrados</h2>${lista}</section>`;
+}
+
+/* ---------- Médico ---------- */
+function protoAtual(){return PROTOS.find(q=>q.id===document.getElementById("np-prot").value)}
+function atualizaMed(){
+  const p=protoAtual();
+  document.getElementById("np-med").innerHTML=p.meds.map(m=>`<option>${esc(m.nome)}</option>`).join("");
+  atualizaDose();
+}
+function atualizaDose(){
+  const p=protoAtual();
+  const m=p.meds.find(x=>x.nome===document.getElementById("np-med").value)||p.meds[0];
+  document.getElementById("np-dose").value=`${m.dose} ${m.unidade}`;
+  document.getElementById("np-dose-info").textContent=`Dose padrão do protocolo. Intervalo entre ciclos: ${p.intervaloDias} dias.`;
+}
+function criar(){
+  const p=protoAtual();
+  if(!p)return msg("msg-novo","Nenhum protocolo ativo disponível.");
+  const dose=document.getElementById("np-dose").value.trim();
+  if(!dose)return msg("msg-novo","Informe a dose.");
+  const nome=document.getElementById("np-nome").value.trim();
+  if(!nome)return msg("msg-novo","Informe seu nome e registro profissional para assinar.");
+  const x=nova(
+    document.getElementById("np-pac").value,
+    p.nome,
+    document.getElementById("np-med").value,
+    dose,
+    document.getElementById("np-via").value,
+    document.getElementById("np-ciclo").value,
+    document.getElementById("np-obs").value.trim()
+  );
+  assinar(x,PAPEL.medico,nome,"emitiu a prescrição");
+  P.push(x);
+  registrar(`Médico criou ${x.id} (${nomePac(x.paciente)}) e assinou eletronicamente`);
+  flash(`${x.id} enviada à enfermagem com assinatura eletrônica.`);
+  render();
+}
+function reenviar(id){
+  const x=achar(id);
+  if(!x.dose.trim())return msg("msg-"+id,"A dose não pode ficar vazia.");
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  x.status="prescrito";x.motivo="";x.enf={};x.farm={};x.dia={};
+  assinar(x,PAPEL.medico,nome,"corrigiu e reenviou à enfermagem");
+  registrar(`Médico corrigiu e reenviou ${id} com assinatura eletrônica`);
+  flash(`${id} reenviada à enfermagem.`);
+  render();
+}
+function viewMedico(){
+  const ativos=PROTOS.filter(p=>p.ativo);
+  const primeiro=ativos[0];
+  const pOpts=PACIENTES.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join("");
+  const prOpts=ativos.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join("");
+  const mOpts=primeiro?primeiro.meds.map(m=>`<option>${esc(m.nome)}</option>`).join(""):"";
+  const doseIni=primeiro?`${primeiro.meds[0].dose} ${primeiro.meds[0].unidade}`:"";
+  const infoIni=primeiro?`Dose padrão do protocolo. Intervalo entre ciclos: ${primeiro.intervaloDias} dias.`:"";
+  const vOpts=VIAS.map(v=>`<option>${esc(v)}</option>`).join("");
+  const devolvidas=P.filter(x=>x.status==="devolvido");
+  const lista=devolvidas.length?devolvidas.map(x=>`
+    <div class="item">
+      <div class="top"><strong>${x.id} · ${nomePac(x.paciente)}</strong>${badge(x.status)}</div>
+      <div class="meta">${esc(x.medicamento)} · ${esc(x.protocolo)} · ciclo ${esc(x.ciclo)}</div>
+      <div class="meta"><b>Motivo da devolução:</b> ${esc(x.motivo)}</div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Dose (corrigir se necessário)</label><input value="${esc(x.dose)}" oninput="upd('${x.id}','dose',this.value)"></div>
+        <div><label>Observações</label><input value="${esc(x.obs)}" oninput="upd('${x.id}','obs',this.value)"></div>
+      </div>
+      ${campoNome(x.id)}
+      <div class="row"><button class="btn" onclick="reenviar('${x.id}')">Corrigir e reenviar à enfermagem</button></div>
+      <div id="msg-${x.id}"></div>
+    </div>`).join(""):`<div class="vazio">Nenhuma prescrição devolvida.</div>`;
+  const protoLista=ativos.length?ativos.map(p=>`<div class="item"><strong>${esc(p.nome)}</strong><div class="meta">Intervalo: ${p.intervaloDias} dias · ${p.meds.map(m=>`${esc(m.nome)}: ${esc(m.dose)} ${esc(m.unidade)} (${esc(m.via)})`).join(" · ")}</div></div>`).join(""):"";
+  const formulario=ativos.length?`
+    <div class="grid2">
+      <div><label>Paciente (fictício)</label><select id="np-pac">${pOpts}</select></div>
+      <div><label>Protocolo ativo</label><select id="np-prot" onchange="atualizaMed()">${prOpts}</select></div>
+      <div><label>Medicamento</label><select id="np-med" onchange="atualizaDose()">${mOpts}</select></div>
+      <div><label>Dose</label><input id="np-dose" value="${esc(doseIni)}"><div class="meta" id="np-dose-info">${esc(infoIni)}</div></div>
+      <div><label>Via</label><select id="np-via">${vOpts}</select></div>
+      <div><label>Número do ciclo</label><input id="np-ciclo" type="number" min="1" value="1"></div>
+    </div>
+    <div style="margin-top:12px"><label>Observações</label><textarea id="np-obs"></textarea></div>
+    <div style="margin-top:12px"><label>Assinatura eletrônica: nome e registro profissional</label><input id="np-nome" placeholder="Ex.: Nome Sobrenome — registro fictício"></div>
+    <div class="row"><button class="btn" onclick="criar()">Assinar e enviar à enfermagem</button></div>
+    <div id="msg-novo"></div>`
+    : `<div class="vazio">Nenhum protocolo ativo. A chefia médica precisa cadastrar e ativar um protocolo antes da prescrição.</div>`;
+  return `
+  <section class="card">
+    <h2>Nova prescrição</h2>
+    ${formulario}
+  </section>
+  <section class="card"><h2>Protocolos ativos (somente leitura)</h2>${protoLista||'<div class="vazio">Nenhum protocolo ativo.</div>'}</section>
+  <section class="card"><h2>Devolvidas para correção</h2>${lista}</section>`;
+}
+
+/* ---------- Enfermagem ---------- */
+function enfConfirmar(id){
+  const x=achar(id);
+  const faltam=CHECK_ENF.filter((_,i)=>!x.enf[i]).length;
+  if(faltam)return msg("msg-"+id,`Faltam ${faltam} item(ns) da conferência.`);
+  if(!x.agendamento)return msg("msg-"+id,"Informe a data do agendamento.");
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  assinar(x,PAPEL.enfConf,nome,"conferiu e agendou");
+  x.status="agendado";x.farm={};
+  registrar(`Enfermagem conferiu, agendou ${id} (${x.tipoAg==="sessao"?"por sessão":"por ciclo"}) para ${dataSimples(x.agendamento)} e assinou`);
+  flash(`${id} conferida e agendada. Encaminhada à farmácia.`);
+  render();
+}
+function enfLiberar(id){
+  const x=achar(id);
+  const faltam=CHECK_DIA.filter((_,i)=>!x.dia[i]).length;
+  if(faltam)return msg("msg-"+id,`Faltam ${faltam} item(ns) da reconferência do dia.`);
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  assinar(x,PAPEL.enfDia,nome,"reconferiu no dia e liberou para preparo");
+  x.status="preparo";
+  registrar(`Enfermagem reconferiu ${id} no dia, liberou para preparo e assinou`);
+  flash(`${id} liberada para preparo.`);
+  render();
+}
+function devolverEnf(id){
+  const x=achar(id);
+  if(!x.motivo.trim())return msg("msg-"+id,"Informe o motivo da devolução.");
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  assinar(x,"Enfermagem — devolução",nome,"devolveu ao médico: "+x.motivo);
+  x.status="devolvido";
+  registrar(`Enfermagem devolveu ${id} ao médico com assinatura: ${x.motivo}`);
+  flash(`${id} devolvida ao médico.`);
+  render();
+}
+function viewEnf(){
+  const lista=P.filter(x=>x.status==="prescrito"||x.status==="validado");
+  if(!lista.length)return `<section class="card"><div class="vazio">Nenhuma prescrição aguardando a enfermagem.</div></section>`;
+  return lista.map(x=>x.status==="validado"?cardDia(x):cardConf(x)).join("");
+}
+function cardConf(x){
+  return `
+  <section class="card">
+    <div class="top"><h2>${x.id} · ${nomePac(x.paciente)}</h2>${badge(x.status)}</div>
+    <div class="meta">${esc(x.medicamento)} · ${esc(x.protocolo)} · ${esc(x.via)} · dose: ${esc(x.dose)} · ciclo ${esc(x.ciclo)}</div>
+    <div class="meta">Peso cadastrado: ${pac(x.paciente).peso} kg · Idade: ${pac(x.paciente).idade} anos</div>
+    ${x.obs?`<div class="meta">Observações do médico: ${esc(x.obs)}</div>`:""}
+    <h3 style="margin-top:12px">Conferência</h3>
+    ${CHECK_ENF.map((c,i)=>`<label class="chk"><input type="checkbox" ${x.enf[i]?"checked":""} onchange="chk('${x.id}','enf',${i},this.checked)"> ${esc(c)}</label>`).join("")}
+    <div style="margin-top:12px"><label>Tipo de agendamento</label>
+      <select onchange="upd('${x.id}','tipoAg',this.value)">
+        <option value="ciclo" ${x.tipoAg!=="sessao"?"selected":""}>Por ciclo completo</option>
+        <option value="sessao" ${x.tipoAg==="sessao"?"selected":""}>Por sessão</option>
+      </select>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label>Data do agendamento</label><input type="date" value="${esc(x.agendamento)}" oninput="upd('${x.id}','agendamento',this.value)"></div>
+      <div><label>Local (poltrona ou leito)</label><input value="${esc(x.local)}" oninput="upd('${x.id}','local',this.value)"></div>
+    </div>
+    <div style="margin-top:10px"><label>Motivo (obrigatório para devolver ao médico)</label><textarea oninput="upd('${x.id}','motivo',this.value)">${esc(x.motivo)}</textarea></div>
+    ${campoNome(x.id)}
+    <div class="row">
+      <button class="btn" onclick="enfConfirmar('${x.id}')">Conferir, agendar e assinar</button>
+      <button class="btn bad" onclick="devolverEnf('${x.id}')">Devolver ao médico</button>
+    </div>
+    <div id="msg-${x.id}"></div>
+  </section>`;
+}
+function cardDia(x){
+  return `
+  <section class="card">
+    <div class="top"><h2>${x.id} · ${nomePac(x.paciente)}</h2>${badge(x.status)}</div>
+    <div class="meta">${esc(x.medicamento)} · ${esc(x.protocolo)} · ${esc(x.via)} · ciclo ${esc(x.ciclo)}</div>
+    <div class="meta">Data agendada: ${dataSimples(x.agendamento)} · Local: ${esc(x.local)||"—"} · Tipo: ${x.tipoAg==="sessao"?"por sessão":"por ciclo"}</div>
+    <h3 style="margin-top:12px">Reconferência no dia da aplicação</h3>
+    ${CHECK_DIA.map((c,i)=>`<label class="chk"><input type="checkbox" ${x.dia[i]?"checked":""} onchange="chk('${x.id}','dia',${i},this.checked)"> ${esc(c)}</label>`).join("")}
+    <div style="margin-top:10px"><label>Motivo (obrigatório para suspender)</label><textarea oninput="upd('${x.id}','motivo',this.value)">${esc(x.motivo)}</textarea></div>
+    ${campoNome(x.id)}
+    <div class="row">
+      <button class="btn" onclick="enfLiberar('${x.id}')">Liberar para preparo e assinar</button>
+      <button class="btn bad" onclick="devolverEnf('${x.id}')">Suspender e devolver ao médico</button>
+    </div>
+    <div id="msg-${x.id}"></div>
+  </section>`;
+}
+
+/* ---------- Farmácia ---------- */
+function farmValidar(id){
+  const x=achar(id);
+  const faltam=CHECK_FARM.filter((_,i)=>!x.farm[i]).length;
+  if(faltam)return msg("msg-"+id,`Faltam ${faltam} item(ns) da validação farmacêutica.`);
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  assinar(x,PAPEL.farm,nome,"validou");
+  x.status="validado";
+  registrar(`Farmácia validou ${id} e assinou eletronicamente`);
+  flash(`${id} validada. Aguarda reconferência da enfermagem no dia da aplicação.`);
+  render();
+}
+function farmDevolver(id){
+  const x=achar(id);
+  if(!x.motivo.trim())return msg("msg-"+id,"Informe o motivo da não conformidade.");
+  const nome=nomeDe(id);
+  if(!nome)return msg("msg-"+id,"Informe seu nome e registro profissional para assinar.");
+  assinar(x,"Farmácia — devolução",nome,"devolveu ao médico: "+x.motivo);
+  x.status="devolvido";
+  registrar(`Farmácia devolveu ${id} ao médico com assinatura: ${x.motivo}`);
+  flash(`${id} devolvida ao médico por não conformidade.`);
+  render();
+}
+function viewFarm(){
+  const lista=P.filter(x=>x.status==="agendado");
+  if(!lista.length)return `<section class="card"><div class="vazio">Nenhuma prescrição aguardando validação farmacêutica.</div></section>`;
+  return lista.map(x=>`
+  <section class="card">
+    <div class="top"><h2>${x.id} · ${nomePac(x.paciente)}</h2>${badge(x.status)}</div>
+    <div class="meta">${esc(x.medicamento)} · ${esc(x.protocolo)} · ${esc(x.via)} · dose: ${esc(x.dose)} · ciclo ${esc(x.ciclo)}</div>
+    <div class="meta">Data agendada: ${dataSimples(x.agendamento)} · Local: ${esc(x.local)||"—"} · Tipo: ${x.tipoAg==="sessao"?"por sessão":"por ciclo"}</div>
+    ${x.obs?`<div class="meta">Observações do médico: ${esc(x.obs)}</div>`:""}
+    <h3 style="margin-top:12px">Validação farmacêutica</h3>
+    ${CHECK_FARM.map((c,i)=>`<label class="chk"><input type="checkbox" ${x.farm[i]?"checked":""} onchange="chk('${x.id}','farm',${i},this.checked)"> ${esc(c)}</label>`).join("")}
+    <div style="margin-top:10px"><label>Motivo (obrigatório para não conformidade)</label><textarea oninput="upd('${x.id}','motivo',this.value)">${esc(x.motivo)}</textarea></div>
+    ${campoNome(x.id)}
+    <div class="row">
+      <button class="btn" onclick="farmValidar('${x.id}')">Validar e assinar</button>
+      <button class="btn bad" onclick="farmDevolver('${x.id}')">Não conforme, devolver ao médico</button>
+    </div>
+    <div id="msg-${x.id}"></div>
+  </section>`).join("");
+}
+
+/* ---------- Impressão e assinaturas ---------- */
+function blocoAssinatura(x,papel,titulo){
+  const regs=x.hist.filter(r=>r.papel===papel);
+  const ult=regs[regs.length-1];
+  const h=conteudoHash(x);
+  const assin=ult
+    ? `<div class="assin-e">Assinado eletronicamente por <b>${esc(ult.nome)}</b> em ${esc(ult.data)} · código de integridade <code>${esc(ult.codigo)}</code>${ult.codigo!==h?' <span class="alerta">⚠ conteúdo alterado após esta assinatura</span>':""}</div>`
+    : `<div class="assin-e vazio-s">Sem assinatura eletrônica nesta etapa.</div>`;
+  return `
+  <div class="bloco">
+    <h3>${titulo}</h3>
+    <div class="linha">Nome e registro: ____________________________________________</div>
+    <div class="carimbo">Espaço para carimbo</div>
+    <div class="linha">Assinatura: ______________________________ Data: ____/____/______</div>
+    ${assin}
+  </div>`;
+}
+function viewImpressao(){
+  if(!P.length)return `<section class="card"><div class="vazio">Nenhuma prescrição criada ainda.</div></section>`;
+  const x=achar(IMP)||P[0];
+  const opts=P.map(p=>`<option value="${p.id}" ${p.id===x.id?"selected":""}>${p.id} · ${esc(pac(p.paciente).nome)} · ${ROTULOS[p.status]}</option>`).join("");
+  const h=conteudoHash(x);
+  const todas=x.hist.length
+    ? `<table><tr><th>Data</th><th>Ação</th><th>Profissional</th><th>Código</th></tr>${x.hist.map(r=>`<tr><td>${esc(r.data)}</td><td>${esc(r.acao)}</td><td>${esc(r.nome)} (${esc(r.papel)})</td><td><code>${esc(r.codigo)}</code>${r.codigo!==h?' <span class="alerta">⚠</span>':""}</td></tr>`).join("")}</table>`
+    : `<div class="vazio-s">Nenhuma assinatura registrada.</div>`;
+  return `
+  <section class="card no-print">
+    <h2>Imprimir prescrição</h2>
+    <div class="grid2">
+      <div><label>Prescrição</label><select onchange="setImp(this.value)">${opts}</select></div>
+      <div class="meta" style="align-self:end">Para imprimir ou salvar em PDF, pressione <b>Ctrl+P</b> (ou <b>Cmd+P</b> no Mac). O protótipo não aciona a impressão diretamente.</div>
+    </div>
+  </section>
+  <section class="card sheet">
+    <div class="cab">
+      <div><h2>Prescrição oncológica</h2><div class="meta" style="color:#333">PROTÓTIPO: dados fictícios, sem valor clínico</div></div>
+      <div class="meta" style="text-align:right;color:#000">Nº ${esc(x.id)}<br>Emitida em ${esc(agora())}</div>
+    </div>
+    <div class="grid2 dados">
+      <div><b>Paciente:</b> ${nomePac(x.paciente)}</div>
+      <div><b>Idade / peso:</b> ${pac(x.paciente).idade} anos / ${pac(x.paciente).peso} kg</div>
+      <div><b>Protocolo:</b> ${esc(x.protocolo)}</div>
+      <div><b>Ciclo:</b> ${esc(x.ciclo)}</div>
+      <div><b>Medicamento:</b> ${esc(x.medicamento)}</div>
+      <div><b>Dose:</b> ${esc(x.dose)} · <b>Via:</b> ${esc(x.via)}</div>
+      <div><b>Data do agendamento:</b> ${dataSimples(x.agendamento)} · <b>Tipo:</b> ${x.tipoAg==="sessao"?"por sessão":"por ciclo"}</div>
+      <div><b>Local:</b> ${esc(x.local)||"—"}</div>
+    </div>
+    ${x.obs?`<div class="meta" style="color:#000"><b>Observações:</b> ${esc(x.obs)}</div>`:""}
+    <div class="meta" style="color:#000"><b>Situação atual:</b> ${ROTULOS[x.status]}</div>
+    ${blocoAssinatura(x,PAPEL.medico,"1. Prescrição — médico")}
+    ${blocoAssinatura(x,PAPEL.enfConf,"2. Conferência e agendamento — enfermagem")}
+    ${blocoAssinatura(x,PAPEL.farm,"3. Validação farmacêutica — farmácia")}
+    ${blocoAssinatura(x,PAPEL.enfDia,"4. Reconferência no dia — enfermagem")}
+    <h3 style="margin-top:14px;color:#000">Histórico de assinaturas</h3>
+    ${todas}
+    <div class="rodape">
+      Código de integridade desta prescrição: <code>${h}</code>.
+      Assinatura eletrônica simples: identifica o profissional, registra data e hora e vincula um código ao conteúdo.
+      Não é a assinatura digital com certificado ICP-Brasil, que tem validade jurídica própria; a adoção dela depende de confirmação com a instituição e as normas aplicáveis.
+    </div>
+  </section>`;
+}
+
+/* ---------- Fluxo e auditoria ---------- */
+function viewFluxo(){
+  const cols=["prescrito","agendado","validado","preparo","devolvido"];
+  const kanban=cols.map(s=>{
+    const itens=P.filter(x=>x.status===s);
+    const cards=itens.map(x=>`<div class="mini"><strong>${x.id}</strong> · ${nomePac(x.paciente)}<div class="meta">${esc(x.medicamento)} · ciclo ${esc(x.ciclo)}${x.agendamento?` · ${dataSimples(x.agendamento)}`:""}</div></div>`).join("");
+    return `<div class="col"><h3>${ROTULOS[s]} (${itens.length})</h3>${cards||'<div class="meta">—</div>'}</div>`;
+  }).join("");
+  const log=LOG.length?`<div class="log">${LOG.map(esc).join("<br>")}</div>`:`<div class="vazio">Nenhuma ação registrada ainda.</div>`;
+  return `
+  <section class="card"><h2>Fluxo das prescrições</h2><div class="kanban">${kanban}</div></section>
+  <section class="card"><h2>Trilha de auditoria (simulada)</h2>${log}</section>`;
+}
+
+/* ---------- Render ---------- */
+function render(){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===PERFIL));
+  document.getElementById("flash").innerHTML=
+    (FLASHERR?`<div class="flash err">${esc(FLASHERR)}</div>`:"")+
+    (FLASH?`<div class="flash">${esc(FLASH)}</div>`:"");
+  FLASH="";FLASHERR="";
+  const v={chefia:viewChefia,medico:viewMedico,enf:viewEnf,farm:viewFarm,fluxo:viewFluxo,imp:viewImpressao}[PERFIL];
+  document.getElementById("view").innerHTML=v();
+}
+
+/* ---------- Dados iniciais (fictícios) ---------- */
+(function seed(){
+  PROTOS.push({id:"PR01",nome:"Protocolo Fictício X",intervaloDias:21,ativo:true,
+    meds:[{nome:"Medicamento Fictício 1",dose:"10",unidade:"unid. (fictícia)",via:"Endovenosa"}]});
+  PROTOS.push({id:"PR02",nome:"Protocolo Fictício Y",intervaloDias:14,ativo:false,
+    meds:[{nome:"Medicamento Fictício 2",dose:"5",unidade:"unid. (fictícia)",via:"Oral"}]});
+  seqP=3;
+
+  const p1=nova("P1","Protocolo Fictício X","Medicamento Fictício 1","10 unid. (fictícia)","Endovenosa",1,"Exemplo de prescrição para teste.");
+  assinar(p1,PAPEL.medico,"Médico Fictício (registro fictício)","emitiu a prescrição");
+  P.push(p1);
+
+  const p2=nova("P2","Protocolo Fictício Y","Medicamento Fictício 2","5 unid. (fictícia)","Oral",3,"");
+  p2.status="agendado";
+  p2.enf={0:true,1:true,2:true,3:true,4:true};
+  p2.agendamento="2026-12-10";
+  p2.local="Poltrona fictícia 4";
+  assinar(p2,PAPEL.medico,"Médico Fictício (registro fictício)","emitiu a prescrição");
+  assinar(p2,PAPEL.enfConf,"Enfermeira Fictícia (registro fictício)","conferiu e agendou");
+  P.push(p2);
+
+  const p3=nova("P3","Protocolo Fictício X","Medicamento Fictício 1","10 unid. (fictícia)","Endovenosa",2,"");
+  p3.status="devolvido";
+  p3.motivo="Exemplo de devolução: dose fora do padrão do protocolo.";
+  assinar(p3,PAPEL.medico,"Médico Fictício (registro fictício)","emitiu a prescrição");
+  P.push(p3);
+
+  registrar("Sistema iniciado com dados fictícios");
+})();
+render();
+</script>
+</body>
+</html>
